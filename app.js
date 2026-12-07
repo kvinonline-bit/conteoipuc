@@ -7,6 +7,8 @@ const SERVICIOS_BASE = ['Dominical', 'Culto de Oración', 'Culto de Jóvenes'];
 let pinActual = "";
 let verificandoPin = false;
 let procesandoCola = false;
+let toastTimer = null;
+let filtroHistorial = 'TODOS';
 
 let state = {
     usuarioActivo: JSON.parse(localStorage.getItem('iglesia_usuario_activo')) || null,
@@ -38,10 +40,26 @@ window.addEventListener('offline', () => {
     actualizarIndicadorSync();
 });
 
+// Soporte de teclado físico para la pantalla de PIN
+document.addEventListener('keydown', (e) => {
+    const loginEl = document.getElementById('login-screen');
+    if (!loginEl || loginEl.classList.contains('hidden')) return;
+
+    if (/^[0-9]$/.test(e.key)) {
+        agregarDigitoPin(e.key);
+    } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        borrarDigitoPin();
+    } else if (e.key === 'Escape') {
+        limpiarPin();
+    }
+});
+
 // ==========================================
-// INICIALIZACIÓN
+// INICIALIZACIÓN Y TEMA (MODO AUDITORIO)
 // ==========================================
 window.onload = function () {
+    aplicarEstadoTema();
     actualizarSelectServicios();
     actualizarIndicadorSync();
 
@@ -61,6 +79,32 @@ window.onload = function () {
     actualizarEstadisticas();
 };
 
+function aplicarEstadoTema() {
+    const esOscuro = document.documentElement.classList.contains('dark');
+    const icon = document.getElementById('icon-tema');
+    const label = document.getElementById('label-tema-actual');
+    const metaTheme = document.getElementById('meta-theme-color');
+
+    if (icon) {
+        icon.className = esOscuro
+            ? 'fa-solid fa-sun text-amber-300'
+            : 'fa-solid fa-moon text-indigo-100';
+    }
+    if (label) {
+        label.innerText = esOscuro ? 'Oscuro' : 'Claro';
+    }
+    if (metaTheme) {
+        metaTheme.setAttribute('content', esOscuro ? '#0f172a' : '#4338ca');
+    }
+}
+
+function alternarTema() {
+    const esOscuro = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('iglesia_tema', esOscuro ? 'dark' : 'light');
+    aplicarEstadoTema();
+    actualizarEstadisticas();
+}
+
 // ==========================================
 // CONTROL DE PERMISOS POR ROL
 // ==========================================
@@ -75,6 +119,50 @@ function aplicarPermisosUI() {
     const admin = esAdmin();
     document.querySelectorAll('.solo-admin').forEach(el => {
         el.classList.toggle('hidden', !admin);
+    });
+}
+
+// ==========================================
+// MENÚ DE AJUSTES Y CONFIRMACIÓN ESTILIZADA
+// ==========================================
+function abrirModalAjustes() {
+    if (state.usuarioActivo) {
+        document.getElementById('ajustes-usuario-nombre').innerText = state.usuarioActivo.nombre;
+        document.getElementById('ajustes-usuario-rol').innerText = `Rol: ${state.usuarioActivo.rol}`;
+    }
+    aplicarEstadoTema();
+    document.getElementById('modal-ajustes').classList.remove('hidden');
+}
+
+function cerrarModalAjustes() {
+    document.getElementById('modal-ajustes').classList.add('hidden');
+}
+
+function pedirConfirmacion({ titulo = 'Confirmar acción', mensaje = '¿Deseas continuar?', textoConfirmar = 'Confirmar' }) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('modal-confirmar');
+        const btnAceptar = document.getElementById('btn-confirm-aceptar');
+        const btnCancelar = document.getElementById('btn-confirm-cancelar');
+
+        document.getElementById('confirm-titulo').innerText = titulo;
+        document.getElementById('confirm-mensaje').innerText = mensaje;
+        btnAceptar.innerText = textoConfirmar;
+
+        const cerrar = (resultado) => {
+            modal.classList.add('hidden');
+            btnAceptar.onclick = null;
+            btnCancelar.onclick = null;
+            modal.onclick = null;
+            resolve(resultado);
+        };
+
+        btnAceptar.onclick = () => cerrar(true);
+        btnCancelar.onclick = () => cerrar(false);
+        modal.onclick = (e) => {
+            if (e.target === modal) cerrar(false);
+        };
+
+        modal.classList.remove('hidden');
     });
 }
 
@@ -102,6 +190,7 @@ function guardarColaSync() {
 function actualizarIndicadorSync() {
     const badge = document.getElementById('badge-cola-sync');
     const icon = document.getElementById('icon-sync-status');
+    const text = document.getElementById('text-sync-status');
     if (!badge || !icon) return;
 
     const pendientes = state.colaSync.length;
@@ -113,11 +202,14 @@ function actualizarIndicadorSync() {
     }
 
     if (!navigator.onLine) {
-        icon.className = "fa-solid fa-cloud-slash text-amber-300";
+        icon.className = "fa-solid fa-triangle-exclamation text-amber-300 text-xs";
+        if (text) text.innerText = "Offline";
     } else if (pendientes > 0) {
-        icon.className = "fa-solid fa-cloud-arrow-up text-amber-300";
+        icon.className = "fa-solid fa-cloud-arrow-up text-amber-300 text-xs";
+        if (text) text.innerText = "Pendiente";
     } else {
-        icon.className = "fa-solid fa-cloud-check text-emerald-300";
+        icon.className = "fa-solid fa-cloud text-emerald-300 text-xs";
+        if (text) text.innerText = "Al día";
     }
 }
 
@@ -152,7 +244,9 @@ async function procesarColaSincronizacion() {
 
     procesandoCola = true;
     const icon = document.getElementById('icon-sync-status');
-    if (icon) icon.className = "fa-solid fa-rotate fa-spin text-white";
+    const text = document.getElementById('text-sync-status');
+    if (icon) icon.className = "fa-solid fa-rotate fa-spin text-white text-xs";
+    if (text) text.innerText = "Subiendo...";
 
     try {
         while (state.colaSync.length > 0) {
@@ -241,16 +335,26 @@ function actualizarPuntosPin() {
     dots.forEach((dot, idx) => {
         if (idx < pinActual.length) {
             dot.classList.remove('bg-transparent');
-            dot.classList.add('bg-indigo-600', 'scale-110');
+            dot.classList.add('bg-indigo-500', 'scale-110');
         } else {
             dot.classList.add('bg-transparent');
-            dot.classList.remove('bg-indigo-600', 'scale-110');
+            dot.classList.remove('bg-indigo-500', 'scale-110');
         }
     });
 }
 
+function animarErrorPin() {
+    const dotsContainer = document.getElementById('pin-dots');
+    if (!dotsContainer) return;
+    dotsContainer.classList.remove('animate-shake');
+    void dotsContainer.offsetWidth;
+    dotsContainer.classList.add('animate-shake');
+    if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+}
+
 function agregarDigitoPin(digito) {
     if (verificandoPin || pinActual.length >= 4) return;
+    if (navigator.vibrate) navigator.vibrate(10);
     pinActual += digito;
     actualizarPuntosPin();
 
@@ -271,14 +375,14 @@ function limpiarPin() {
     actualizarPuntosPin();
     const status = document.getElementById('login-status');
     status.innerText = "Ingresa tu PIN de 4 dígitos";
-    status.className = "text-xs text-slate-500 mt-0.5";
+    status.className = "text-xs text-slate-500 dark:text-slate-400 mt-1";
 }
 
 async function validarPinEnNube(pin) {
     verificandoPin = true;
     const status = document.getElementById('login-status');
     status.innerText = "Verificando PIN...";
-    status.className = "text-xs text-indigo-600 font-semibold mt-0.5";
+    status.className = "text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1";
 
     try {
         const res = await llamarAPI({ accion: 'login', pin });
@@ -292,7 +396,8 @@ async function validarPinEnNube(pin) {
             sincronizarDesdeNube();
         } else {
             status.innerText = res.error || "PIN incorrecto";
-            status.className = "text-xs text-red-600 font-semibold mt-0.5";
+            status.className = "text-xs text-rose-600 dark:text-rose-400 font-semibold mt-1";
+            animarErrorPin();
             pinActual = "";
             actualizarPuntosPin();
         }
@@ -300,7 +405,8 @@ async function validarPinEnNube(pin) {
         status.innerText = err.message.includes("API_URL")
             ? "Falta pegar la URL en app.js"
             : "Error de conexión con Google Sheets";
-        status.className = "text-xs text-red-600 font-semibold mt-0.5";
+        status.className = "text-xs text-rose-600 dark:text-rose-400 font-semibold mt-1";
+        animarErrorPin();
         pinActual = "";
         actualizarPuntosPin();
     } finally {
@@ -348,27 +454,27 @@ async function cargarListaUsuarios() {
             pinAdmin: state.usuarioActivo.pin
         });
         if (!res.ok) {
-            contenedor.innerHTML = `<p class="text-xs text-red-500 text-center py-3">${res.error}</p>`;
+            contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">${res.error}</p>`;
             return;
         }
         contenedor.innerHTML = res.usuarios.map(u => {
             const activo = u.activo === 'SI';
             const esMismo = String(u.pin) === String(state.usuarioActivo.pin);
             return `
-            <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+            <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 rounded-xl px-3 py-2.5">
                 <div>
-                    <p class="text-xs font-bold text-slate-800">${u.nombre} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${u.rol}</span></p>
-                    <p class="text-[10px] text-slate-500">PIN: <span class="font-mono font-bold">${u.pin}</span> • ${activo ? 'Activo' : 'Inactivo'}</p>
+                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100">${u.nombre} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">${u.rol}</span></p>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400">PIN: <span class="font-mono font-bold">${u.pin}</span> • ${activo ? 'Activo' : 'Inactivo'}</p>
                 </div>
                 ${esMismo ? `<span class="text-[10px] text-slate-400 font-medium">Tú</span>` : `
-                <button onclick="alternarEstadoUsuario('${u.pin}', '${activo ? 'NO' : 'SI'}')"
-                    class="text-[10px] font-bold px-2.5 py-1 rounded-lg transition ${activo ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                <button type="button" onclick="alternarEstadoUsuario('${u.pin}', '${activo ? 'NO' : 'SI'}')"
+                    class="tap-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition ${activo ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'}">
                     ${activo ? 'Desactivar' : 'Activar'}
                 </button>`}
             </div>`;
         }).join('');
     } catch (err) {
-        contenedor.innerHTML = `<p class="text-xs text-red-500 text-center py-3">Se requiere internet para gestionar usuarios</p>`;
+        contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">Se requiere internet para gestionar usuarios</p>`;
     }
 }
 
@@ -474,6 +580,8 @@ function actualizarSelectServicios() {
             state.tiposServicio.map(t => `<option value="${t}">${t}</option>`).join('');
         filtroReporte.value = filtroActual;
     }
+
+    renderFiltrosHistorial();
 }
 
 function abrirModalServicio(esAutomatico = false) {
@@ -527,17 +635,31 @@ function mostrarToast(msg) {
     const toast = document.getElementById('toast');
     document.getElementById('toast-msg').innerText = msg;
     toast.classList.remove('hidden');
-    setTimeout(() => toast.classList.add('hidden'), 2500);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
 
 function cambiarTab(tabName) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.getElementById(`tab-${tabName}`).classList.add('active');
+
     ['asistencia', 'historial', 'estadisticas'].forEach(t => {
         const btn = document.getElementById(`btn-tab-${t}`);
-        btn.classList.toggle('text-indigo-600', t === tabName);
-        btn.classList.toggle('text-slate-400', t !== tabName);
+        const pill = btn.querySelector('.tab-pill');
+        const activo = t === tabName;
+
+        btn.classList.toggle('text-indigo-600', activo);
+        btn.classList.toggle('dark:text-indigo-400', activo);
+        btn.classList.toggle('text-slate-400', !activo);
+        btn.classList.toggle('dark:text-slate-500', !activo);
+
+        if (pill) {
+            pill.classList.toggle('bg-indigo-50', activo);
+            pill.classList.toggle('dark:bg-indigo-500/15', activo);
+            pill.classList.toggle('bg-transparent', !activo);
+        }
     });
+
     if (tabName === 'historial') renderHistorial();
     if (tabName === 'estadisticas') actualizarEstadisticas();
 }
@@ -545,17 +667,52 @@ function cambiarTab(tabName) {
 function cambiarCantidad(categoria, delta) {
     const input = document.getElementById(`input-${categoria}`);
     let val = parseInt(input.value) || 0;
-    val = Math.max(0, val + delta);
-    input.value = val;
+    const nuevoVal = Math.max(0, val + delta);
+    input.value = nuevoVal;
+
+    if (nuevoVal !== val) {
+        if (navigator.vibrate) navigator.vibrate(delta > 0 ? 15 : 8);
+        input.classList.remove('animate-pop');
+        void input.offsetWidth;
+        input.classList.add('animate-pop');
+    }
+
     actualizarTotalRapido();
 }
 
 function actualizarTotalRapido() {
-    const h = parseInt(document.getElementById('input-hombres').value) || 0;
-    const m = parseInt(document.getElementById('input-mujeres').value) || 0;
-    const n = parseInt(document.getElementById('input-ninos').value) || 0;
-    const a = parseInt(document.getElementById('input-amigos').value) || 0;
-    document.getElementById('asistencia-total-badge').innerText = h + m + n + a;
+    const h = Math.max(0, parseInt(document.getElementById('input-hombres').value) || 0);
+    const m = Math.max(0, parseInt(document.getElementById('input-mujeres').value) || 0);
+    const n = Math.max(0, parseInt(document.getElementById('input-ninos').value) || 0);
+    const a = Math.max(0, parseInt(document.getElementById('input-amigos').value) || 0);
+    const total = h + m + n + a;
+
+    document.getElementById('asistencia-total-badge').innerText = total;
+
+    const barN = document.getElementById('bar-ninos');
+    const barA = document.getElementById('bar-amigos');
+    const barH = document.getElementById('bar-hombres');
+    const barM = document.getElementById('bar-mujeres');
+    const resumenLabel = document.getElementById('resumen-proporcion-label');
+
+    if (barN && barA && barH && barM) {
+        if (total === 0) {
+            barN.style.width = '0%';
+            barA.style.width = '0%';
+            barH.style.width = '0%';
+            barM.style.width = '0%';
+            if (resumenLabel) resumenLabel.innerText = 'Toca +1 para iniciar el conteo';
+        } else {
+            barN.style.width = `${(n / total) * 100}%`;
+            barA.style.width = `${(a / total) * 100}%`;
+            barH.style.width = `${(h / total) * 100}%`;
+            barM.style.width = `${(m / total) * 100}%`;
+            if (resumenLabel) {
+                const adultos = h + m;
+                resumenLabel.innerText = `${adultos} adultos • ${n} niños • ${a} amigos`;
+            }
+        }
+    }
 }
 
 function reiniciarContadores() {
@@ -691,7 +848,13 @@ async function eliminarRegistro(id) {
         mostrarToast('Solo un Administrador puede eliminar');
         return;
     }
-    if (!confirm('¿Eliminar este registro de asistencia?')) return;
+
+    const confirmado = await pedirConfirmacion({
+        titulo: 'Eliminar registro',
+        mensaje: '¿Seguro que deseas eliminar este registro de asistencia? Se borrará también de Google Sheets.',
+        textoConfirmar: 'Eliminar'
+    });
+    if (!confirmado) return;
 
     state.registros = state.registros.filter(r => String(r.id) !== String(id));
     guardarEnLocalStorage();
@@ -720,13 +883,65 @@ async function eliminarRegistro(id) {
 // ==========================================
 // HISTORIAL Y REPORTES
 // ==========================================
+function obtenerEstiloServicio(tipo) {
+    const t = String(tipo || '').toLowerCase();
+    if (t.includes('dominical')) {
+        return 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300';
+    }
+    if (t.includes('oración') || t.includes('oracion')) {
+        return 'bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300';
+    }
+    if (t.includes('jóvenes') || t.includes('jovenes')) {
+        return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+    }
+    return 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300';
+}
+
+function renderFiltrosHistorial() {
+    const container = document.getElementById('filtros-historial-chips');
+    if (!container) return;
+
+    const opciones = ['TODOS', ...state.tiposServicio];
+    if (!opciones.includes(filtroHistorial)) filtroHistorial = 'TODOS';
+
+    container.innerHTML = opciones.map(op => {
+        const activo = filtroHistorial === op;
+        const label = op === 'TODOS' ? 'Todos' : op;
+        return `
+            <button type="button" onclick="seleccionarFiltroHistorial('${op.replace(/'/g, "\\'")}')"
+                class="tap-btn shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-full border transition ${
+                    activo
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }">
+                ${label}
+            </button>
+        `;
+    }).join('');
+}
+
+function seleccionarFiltroHistorial(tipo) {
+    filtroHistorial = tipo;
+    renderFiltrosHistorial();
+    renderHistorial();
+}
+
 function renderHistorial() {
+    renderFiltrosHistorial();
     const container = document.getElementById('lista-historial-container');
-    const ordenados = [...state.registros].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    const filtrados = filtroHistorial === 'TODOS'
+        ? state.registros
+        : state.registros.filter(r => r.tipo === filtroHistorial);
+
+    const ordenados = [...filtrados].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
     document.getElementById('badge-total-servicios').innerText = `${ordenados.length} registros`;
 
     if (ordenados.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No hay registros guardados aún.</div>`;
+        container.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl text-center py-10 px-4 text-slate-400 dark:text-slate-500 space-y-1">
+                <i class="fa-solid fa-clipboard-list text-2xl opacity-50"></i>
+                <p class="text-xs font-medium">No hay registros para mostrar.</p>
+            </div>`;
         return;
     }
 
@@ -752,50 +967,52 @@ function renderHistorial() {
             horaTexto = ` • <i class="fa-regular fa-clock text-slate-400 text-[10px]"></i> ${horaGuardado}`;
         }
 
-        const autorTag = r.registradoPor ? `<span class="text-[9px] text-slate-400 ml-1.5">• por ${r.registradoPor}</span>` : '';
+        const autorTag = r.registradoPor ? `<span class="text-[10px] text-slate-400 dark:text-slate-500 ml-1">• ${r.registradoPor}</span>` : '';
         const syncTag = r.pendienteSync
-            ? `<span class="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-semibold ml-1"><i class="fa-solid fa-clock"></i> Pendiente</span>`
+            ? `<span class="text-[9px] bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded-full font-semibold ml-1"><i class="fa-solid fa-clock"></i> Pendiente</span>`
             : '';
         const btnEliminar = admin
-            ? `<button onclick="eliminarRegistro('${r.id}')" title="Eliminar" class="p-1.5 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-600 transition text-xs">
+            ? `<button type="button" onclick="eliminarRegistro('${r.id}')" title="Eliminar" aria-label="Eliminar registro" class="tap-btn p-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition text-xs">
                    <i class="fa-solid fa-trash"></i>
                </button>`
             : '';
 
         return `
-        <div class="bg-white p-3 rounded-2xl shadow-sm border ${r.pendienteSync ? 'border-amber-300' : 'border-slate-100'} space-y-2">
-            <div class="flex justify-between items-start">
-                <div>
-                    <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">${r.tipo}</span>${syncTag}${autorTag}
-                    <h4 class="font-bold text-slate-800 text-xs mt-1"><i class="fa-solid fa-calendar text-slate-400 text-[10px]"></i> ${fechaLimpia}${horaTexto}</h4>
-                </div>
-                <div class="flex items-center gap-2">
-                    <div class="text-right mr-1">
-                        <span class="text-base font-black text-indigo-600">${total}</span>
-                        <p class="text-[9px] text-slate-400 uppercase leading-none">Total</p>
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl shadow-sm border ${r.pendienteSync ? 'border-amber-300 dark:border-amber-600/60' : 'border-slate-200/70 dark:border-slate-800'} space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <span class="text-[10px] ${obtenerEstiloServicio(r.tipo)} px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">${r.tipo}</span>${syncTag}${autorTag}
                     </div>
-                    <button onclick="editarRegistro('${r.id}')" title="Editar" class="p-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 transition text-xs">
+                    <h4 class="font-bold text-slate-800 dark:text-slate-100 text-xs mt-1.5"><i class="fa-solid fa-calendar text-slate-400 text-[10px] mr-1"></i>${fechaLimpia}${horaTexto}</h4>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="text-right mr-1">
+                        <span class="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">${total}</span>
+                        <p class="text-[9px] text-slate-400 dark:text-slate-500 uppercase leading-none">Total</p>
+                    </div>
+                    <button type="button" onclick="editarRegistro('${r.id}')" title="Editar" aria-label="Editar registro" class="tap-btn p-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition text-xs">
                         <i class="fa-solid fa-pen"></i>
                     </button>
                     ${btnEliminar}
                 </div>
             </div>
-            <div class="grid grid-cols-4 gap-1 pt-1 border-t border-slate-50 text-center">
-                <div class="bg-slate-50 p-1 rounded-lg">
-                    <span class="text-[9px] text-slate-400 block">Niños</span>
-                    <span class="text-xs font-bold text-slate-700">${r.ninos}</span>
+            <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+                <div class="bg-amber-50/70 dark:bg-amber-500/10 p-1.5 rounded-xl">
+                    <span class="text-[9px] text-amber-700 dark:text-amber-300 font-semibold block">Niños</span>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">${r.ninos}</span>
                 </div>
-                <div class="bg-slate-50 p-1 rounded-lg">
-                    <span class="text-[9px] text-slate-400 block">Amigos</span>
-                    <span class="text-xs font-bold text-slate-700">${r.amigos}</span>
+                <div class="bg-emerald-50/70 dark:bg-emerald-500/10 p-1.5 rounded-xl">
+                    <span class="text-[9px] text-emerald-700 dark:text-emerald-300 font-semibold block">Amigos</span>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">${r.amigos}</span>
                 </div>
-                <div class="bg-slate-50 p-1 rounded-lg">
-                    <span class="text-[9px] text-slate-400 block">Hom.</span>
-                    <span class="text-xs font-bold text-slate-700">${r.hombres}</span>
+                <div class="bg-blue-50/70 dark:bg-blue-500/10 p-1.5 rounded-xl">
+                    <span class="text-[9px] text-blue-700 dark:text-blue-300 font-semibold block">Hom.</span>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">${r.hombres}</span>
                 </div>
-                <div class="bg-slate-50 p-1 rounded-lg">
-                    <span class="text-[9px] text-slate-400 block">Muj.</span>
-                    <span class="text-xs font-bold text-slate-700">${r.mujeres}</span>
+                <div class="bg-pink-50/70 dark:bg-pink-500/10 p-1.5 rounded-xl">
+                    <span class="text-[9px] text-pink-700 dark:text-pink-300 font-semibold block">Muj.</span>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">${r.mujeres}</span>
                 </div>
             </div>
         </div>`;
@@ -811,12 +1028,14 @@ function actualizarEstadisticas() {
     const totalRegs = filtrados.length;
     document.getElementById('stat-servicios').innerText = totalRegs;
     const compEl = document.getElementById('stat-comparativa');
+    const desgloseEl = document.getElementById('desglose-categorias-container');
 
     if (totalRegs === 0) {
         document.getElementById('stat-promedio').innerText = '0';
         compEl.innerText = 'Sin datos suficientes';
         compEl.className = 'text-xs font-bold text-slate-400';
-        document.getElementById('grafico-tendencia-container').innerHTML = `<div class="text-center text-slate-400 text-xs py-12">Sin datos para este filtro</div>`;
+        document.getElementById('grafico-tendencia-container').innerHTML = `<div class="text-center text-slate-400 text-xs py-14">Sin datos para este filtro</div>`;
+        if (desgloseEl) desgloseEl.innerHTML = `<p class="text-slate-400 text-center py-2">Sin datos suficientes</p>`;
         return;
     }
 
@@ -835,45 +1054,130 @@ function actualizarEstadisticas() {
         const diff = totalUltimo - totalAnterior;
 
         if (diff > 0) {
-            compEl.innerText = `+${diff} (${totalUltimo} vs ${totalAnterior})`;
-            compEl.className = 'text-xs font-bold text-emerald-600';
+            compEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up mr-1"></i>+${diff} (${totalUltimo} vs ${totalAnterior})`;
+            compEl.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
         } else if (diff < 0) {
-            compEl.innerText = `${diff} (${totalUltimo} vs ${totalAnterior})`;
-            compEl.className = 'text-xs font-bold text-amber-600';
+            compEl.innerHTML = `<i class="fa-solid fa-arrow-trend-down mr-1"></i>${diff} (${totalUltimo} vs ${totalAnterior})`;
+            compEl.className = 'text-xs font-bold text-amber-600 dark:text-amber-400';
         } else {
             compEl.innerText = `Igual (${totalUltimo} vs ${totalAnterior})`;
-            compEl.className = 'text-xs font-bold text-slate-600';
+            compEl.className = 'text-xs font-bold text-slate-600 dark:text-slate-300';
         }
     }
 
     renderGraficoSVG(filtrados);
+    renderDesgloseCategorias(filtrados, sumaTotales);
+}
+
+function renderDesgloseCategorias(datos, sumaTotales) {
+    const container = document.getElementById('desglose-categorias-container');
+    if (!container) return;
+
+    if (sumaTotales === 0) {
+        container.innerHTML = `<p class="text-slate-400 text-center py-2">Sin asistentes registrados</p>`;
+        return;
+    }
+
+    const totalNinos = datos.reduce((acc, r) => acc + (r.ninos || 0), 0);
+    const totalAmigos = datos.reduce((acc, r) => acc + (r.amigos || 0), 0);
+    const totalHombres = datos.reduce((acc, r) => acc + (r.hombres || 0), 0);
+    const totalMujeres = datos.reduce((acc, r) => acc + (r.mujeres || 0), 0);
+    const n = datos.length;
+
+    const filas = [
+        { nombre: 'Mujeres', total: totalMujeres, color: 'bg-pink-500' },
+        { nombre: 'Hombres', total: totalHombres, color: 'bg-blue-500' },
+        { nombre: 'Niños', total: totalNinos, color: 'bg-amber-500' },
+        { nombre: 'Amigos', total: totalAmigos, color: 'bg-emerald-500' }
+    ];
+
+    container.innerHTML = filas.map(f => {
+        const pct = Math.round((f.total / sumaTotales) * 100);
+        const prom = Math.round(f.total / n);
+        return `
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                    <span class="font-semibold text-slate-700 dark:text-slate-200">${f.nombre}</span>
+                    <span class="text-slate-500 dark:text-slate-400 tabular-nums">Prom: <strong class="text-slate-800 dark:text-slate-100">${prom}</strong> (${pct}%)</span>
+                </div>
+                <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full ${f.color} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function formatearFechaCorta(fechaStr) {
+    if (typeof fechaStr === 'string' && fechaStr.includes('-')) {
+        const parts = fechaStr.split('T')[0].split('-');
+        if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+    }
+    const d = new Date(fechaStr);
+    if (!isNaN(d.getTime())) {
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    return '';
 }
 
 function renderGraficoSVG(datos) {
     const container = document.getElementById('grafico-tendencia-container');
-    const ordenados = [...datos].sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+    const ordenados = [...datos].sort((a, b) => new Date(a.fecha) - new Date(b.fecha)).slice(-10);
     if (ordenados.length === 0) return;
+
+    const esOscuro = document.documentElement.classList.contains('dark');
+    const strokeColor = esOscuro ? '#818cf8' : '#4f46e5';
+    const gridColor = esOscuro ? '#1e293b' : '#e2e8f0';
+    const labelColor = esOscuro ? '#94a3b8' : '#64748b';
+    const dotBg = esOscuro ? '#0f172a' : '#ffffff';
 
     const maxVal = Math.max(...ordenados.map(r => r.hombres + r.mujeres + r.ninos + r.amigos), 10);
     const w = 320;
-    const h = 150;
-    const padding = 25;
+    const h = 165;
+    const padX = 24;
+    const padTop = 24;
+    const padBottom = 26;
+    const plotH = h - padTop - padBottom;
+    const plotW = w - (padX * 2);
 
     const puntos = ordenados.map((r, i) => {
         const total = r.hombres + r.mujeres + r.ninos + r.amigos;
-        const x = padding + (i * ((w - (padding * 2)) / Math.max(ordenados.length - 1, 1)));
-        const y = h - padding - ((total / maxVal) * (h - (padding * 2)));
-        return { x, y, total };
+        const x = ordenados.length === 1
+            ? w / 2
+            : padX + (i * (plotW / (ordenados.length - 1)));
+        const y = padTop + plotH - ((total / maxVal) * plotH);
+        return { x, y, total, label: formatearFechaCorta(r.fecha) };
     });
 
     const polylinePoints = puntos.map(p => `${p.x},${p.y}`).join(' ');
+    const baseLineY = padTop + plotH;
+    const areaPoints = puntos.length > 1
+        ? `${puntos[0].x},${baseLineY} ${polylinePoints} ${puntos[puntos.length - 1].x},${baseLineY}`
+        : '';
+
+    const gridYs = [padTop, padTop + plotH / 2, baseLineY];
+
     container.innerHTML = `
         <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
-            <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />
-            ${puntos.map(p => `
-                <circle cx="${p.x}" cy="${p.y}" r="4" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5" />
-                <text x="${p.x}" y="${p.y - 8}" font-size="9" fill="#64748b" text-anchor="middle" font-weight="600">${p.total}</text>
+            <defs>
+                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+                </linearGradient>
+            </defs>
+            ${gridYs.map(gy => `
+                <line x1="${padX}" y1="${gy}" x2="${w - padX}" y2="${gy}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="3 3" />
             `).join('')}
+            ${areaPoints ? `<polygon points="${areaPoints}" fill="url(#areaGrad)" />` : ''}
+            ${puntos.length > 1 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />` : ''}
+            ${puntos.map((p, idx) => {
+                const mostrarFecha = ordenados.length <= 6 || idx === 0 || idx === puntos.length - 1 || idx % 2 === 0;
+                return `
+                    <circle cx="${p.x}" cy="${p.y}" r="4" fill="${dotBg}" stroke="${strokeColor}" stroke-width="2.5" />
+                    <text x="${p.x}" y="${p.y - 9}" font-size="9" fill="${labelColor}" text-anchor="middle" font-weight="700">${p.total}</text>
+                    ${mostrarFecha ? `<text x="${p.x}" y="${h - 6}" font-size="8" fill="${labelColor}" text-anchor="middle">${p.label}</text>` : ''}
+                `;
+            }).join('')}
         </svg>
     `;
 }
@@ -930,10 +1234,10 @@ function importarBackupJSON(event) {
                 cargarRegistroExistente();
                 mostrarToast('¡Datos restaurados con éxito!');
             } else {
-                alert('El archivo no tiene el formato correcto.');
+                mostrarToast('El archivo no tiene el formato correcto');
             }
         } catch (err) {
-            alert('Error al leer el archivo JSON.');
+            mostrarToast('Error al leer el archivo JSON');
         }
     };
     reader.readAsText(file);
