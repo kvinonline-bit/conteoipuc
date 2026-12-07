@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4338ca">
+    <title>Control de Asistencia Iglesia</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- PANTALLA DE INICIO DE SESIÓN POR PIN -->
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 bg-opacity-85 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-xs w-full p-6 text-center space-y-4">
+            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-xl shadow-inner">
+                <i class="fa-solid fa-church"></i>
+            </div>
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Acceso al Sistema</h2>
+                <p id="login-status" class="text-xs text-slate-500 mt-0.5">Ingresa tu PIN de 4 dígitos</p>
+            </div>
+            <div class="flex justify-center gap-3 py-1" id="pin-dots">
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-indigo-600 bg-transparent transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-indigo-600 bg-transparent transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-indigo-600 bg-transparent transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-indigo-600 bg-transparent transition-all"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <button type="button" onclick="agregarDigitoPin('1')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">1</button>
+                <button type="button" onclick="agregarDigitoPin('2')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">2</button>
+                <button type="button" onclick="agregarDigitoPin('3')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">3</button>
+                <button type="button" onclick="agregarDigitoPin('4')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">4</button>
+                <button type="button" onclick="agregarDigitoPin('5')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">5</button>
+                <button type="button" onclick="agregarDigitoPin('6')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">6</button>
+                <button type="button" onclick="agregarDigitoPin('7')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">7</button>
+                <button type="button" onclick="agregarDigitoPin('8')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">8</button>
+                <button type="button" onclick="agregarDigitoPin('9')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">9</button>
+                <button type="button" onclick="limpiarPin()" class="h-12 rounded-2xl bg-slate-50 hover:bg-red-50 active:scale-95 text-slate-500 hover:text-red-600 font-semibold text-xs transition">Limpiar</button>
+                <button type="button" onclick="agregarDigitoPin('0')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition">0</button>
+                <button type="button" onclick="borrarDigitoPin()" class="h-12 rounded-2xl bg-slate-50 hover:bg-slate-200 active:scale-95 text-slate-600 font-bold text-base transition">
+                    <i class="fa-solid fa-delete-left"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div id="app-wrapper" class="hidden flex-1 flex flex-col">
+        <!-- Header Compacto -->
+        <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-40">
+            <div class="max-w-md mx-auto px-3 py-2 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-white/10 p-1.5 rounded-lg">
+                        <i class="fa-solid fa-church text-base text-amber-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm leading-tight">Asistencia Iglesia</h1>
+                        <p id="usuario-activo-label" class="text-[10px] text-indigo-200">Panel de Control</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="sincronizarDesdeNube(true)" title="Sincronizar nube" class="relative bg-indigo-600 hover:bg-indigo-500 text-xs p-2 rounded-lg border border-indigo-400/30 transition">
+                        <i id="icon-sync-status" class="fa-solid fa-cloud-check text-emerald-300"></i>
+                        <span id="badge-cola-sync" class="hidden absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-900 text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow">0</span>
+                    </button>
+                    <button onclick="abrirModalUsuarios()" title="Gestionar Usuarios (Admin)" class="solo-admin hidden bg-indigo-600 hover:bg-indigo-500 text-xs p-2 rounded-lg border border-indigo-400/30 transition">
+                        <i class="fa-solid fa-users-gear"></i>
+                    </button>
+                    <button onclick="exportarBackupJSON()" title="Respaldar JSON" class="bg-indigo-600 hover:bg-indigo-500 text-xs p-2 rounded-lg border border-indigo-400/30 transition">
+                        <i class="fa-solid fa-download"></i>
+                    </button>
+                    <label title="Restaurar Respaldo (Admin)" class="solo-admin hidden bg-indigo-600 hover:bg-indigo-500 text-xs p-2 rounded-lg border border-indigo-400/30 transition cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        <input type="file" id="import-file" accept=".json" onchange="importarBackupJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="exportarCSV()" title="Exportar CSV" class="bg-indigo-600 hover:bg-indigo-500 text-xs p-2 rounded-lg border border-indigo-400/30 transition">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </button>
+                    <button onclick="cerrarSesion()" title="Cerrar Sesión" class="bg-indigo-800 hover:bg-indigo-900 text-xs p-2 rounded-lg border border-indigo-400/30 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenedor Principal -->
+        <main class="flex-1 max-w-md w-full mx-auto p-2.5 pb-16 flex flex-col justify-between">
+            <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-4 py-2 rounded-xl shadow-xl flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+                <span id="toast-msg">Mensaje</span>
+            </div>
+
+            <!-- ================= PESTAÑA 1: CONTEO ================= -->
+            <section id="tab-asistencia" class="tab-content active space-y-2.5">
+                <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Fecha</label>
+                            <input type="date" id="asistencia-fecha" onchange="alCambiarFecha()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-0.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Servicio</label>
+                                <button onclick="abrirModalServicio(false)" class="text-[10px] text-indigo-600 font-bold hover:underline">+ Nuevo</button>
+                            </div>
+                            <select id="asistencia-tipo" onchange="cargarRegistroExistente()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CUADRÍCULA DE 2 COLUMNAS -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-2">
+                        <!-- Niños -->
+                        <div class="bg-amber-50/70 p-2.5 rounded-2xl shadow-sm border border-amber-200/80 flex flex-col justify-between">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-amber-900 text-xs">Niños</span>
+                                <input type="number" id="input-ninos" min="0" value="0" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-amber-900 bg-transparent text-2xl focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-2 pt-2 border-t border-amber-200/50">
+                                <button onclick="cambiarCantidad('ninos', -1)" class="w-10 h-10 rounded-xl bg-white hover:bg-amber-100 text-slate-700 font-bold flex items-center justify-center transition text-base shadow-sm active:scale-95 border border-amber-200">-</button>
+                                <button onclick="cambiarCantidad('ninos', 1)" class="flex-1 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center transition text-xs shadow-sm active:scale-95 gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> 1
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Amigos -->
+                        <div class="bg-emerald-50/70 p-2.5 rounded-2xl shadow-sm border border-emerald-200/80 flex flex-col justify-between">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-emerald-900 text-xs leading-tight">Amigos</span>
+                                <input type="number" id="input-amigos" min="0" value="0" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-emerald-900 bg-transparent text-2xl focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-2 pt-2 border-t border-emerald-200/50">
+                                <button onclick="cambiarCantidad('amigos', -1)" class="w-10 h-10 rounded-xl bg-white hover:bg-emerald-100 text-slate-700 font-bold flex items-center justify-center transition text-base shadow-sm active:scale-95 border border-emerald-200">-</button>
+                                <button onclick="cambiarCantidad('amigos', 1)" class="flex-1 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center transition text-xs shadow-sm active:scale-95 gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> 1
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <!-- Hombres -->
+                        <div class="bg-blue-50/70 p-2.5 rounded-2xl shadow-sm border border-blue-200/80 flex flex-col justify-between">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-blue-900 text-xs">Hombres</span>
+                                <input type="number" id="input-hombres" min="0" value="0" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-blue-900 bg-transparent text-2xl focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-2 pt-2 border-t border-blue-200/50">
+                                <button onclick="cambiarCantidad('hombres', -1)" class="w-10 h-10 rounded-xl bg-white hover:bg-blue-100 text-slate-700 font-bold flex items-center justify-center transition text-base shadow-sm active:scale-95 border border-blue-200">-</button>
+                                <button onclick="cambiarCantidad('hombres', 1)" class="flex-1 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center transition text-xs shadow-sm active:scale-95 gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> 1
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Mujeres -->
+                        <div class="bg-pink-50/70 p-2.5 rounded-2xl shadow-sm border border-pink-200/80 flex flex-col justify-between">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-pink-900 text-xs">Mujeres</span>
+                                <input type="number" id="input-mujeres" min="0" value="0" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-pink-900 bg-transparent text-2xl focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-2 pt-2 border-t border-pink-200/50">
+                                <button onclick="cambiarCantidad('mujeres', -1)" class="w-10 h-10 rounded-xl bg-white hover:bg-pink-100 text-slate-700 font-bold flex items-center justify-center transition text-base shadow-sm active:scale-95 border border-pink-200">-</button>
+                                <button onclick="cambiarCantidad('mujeres', 1)" class="flex-1 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center transition text-xs shadow-sm active:scale-95 gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> 1
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen Totalizador -->
+                <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-2xl flex justify-between items-center shadow-sm">
+                    <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">Total Asistentes</span>
+                    <div id="asistencia-total-badge" class="text-2xl font-black text-indigo-600">0</div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="reiniciarContadores()" class="w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs">
+                            <i class="fa-solid fa-rotate-left text-slate-400"></i> Reiniciar
+                        </button>
+                        <button onclick="copiarResumenWhatsApp()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs">
+                            <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i> Copiar
+                        </button>
+                    </div>
+                    <button onclick="guardarAsistenciaNumerica()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar en el Historial
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= PESTAÑA 2: HISTORIAL ================= -->
+            <section id="tab-historial" class="tab-content space-y-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="font-bold text-slate-700 text-sm">Historial de Servicios</h2>
+                    <span id="badge-total-servicios" class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-medium">0 registros</span>
+                </div>
+                <div id="lista-historial-container" class="space-y-2 max-h-[72vh] overflow-y-auto pr-1"></div>
+            </section>
+
+            <!-- ================= PESTAÑA 3: REPORTES ================= -->
+            <section id="tab-estadisticas" class="tab-content space-y-3">
+                <div class="flex justify-between items-center gap-2">
+                    <h2 class="font-bold text-slate-700 text-sm">Reportes</h2>
+                    <select id="filtro-reporte-tipo" onchange="actualizarEstadisticas()" class="text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="TODOS">Todos los servicios</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-[11px] text-slate-400 font-medium">Promedio por Servicio</p>
+                        <p id="stat-promedio" class="text-2xl font-bold text-indigo-600 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-[11px] text-slate-400 font-medium">Servicios Filtrados</p>
+                        <p id="stat-servicios" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+                    </div>
+                </div>
+                <div class="bg-white px-3.5 py-2.5 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-center">
+                    <span class="text-[11px] text-slate-500 font-medium">Último servicio vs anterior</span>
+                    <span id="stat-comparativa" class="text-xs font-bold text-slate-400">Sin datos suficientes</span>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2">
+                    <h3 class="font-semibold text-slate-700 text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-line text-indigo-600"></i> Evolución de Asistencia
+                    </h3>
+                    <div id="grafico-tendencia-container" class="w-full h-48 flex items-end justify-center bg-slate-50/50 rounded-xl p-2 border border-slate-100 relative"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- MODAL NUEVO SERVICIO -->
+        <div id="modal-servicio" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-3.5 shadow-xl">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm" id="modal-servicio-titulo">Nuevo Tipo de Servicio</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5 hidden" id="modal-servicio-subtitulo">Hoy no es domingo, jueves ni sábado. Escribe el nombre del servicio:</p>
+                </div>
+                <input type="text" id="nuevo-tipo-input" placeholder="ej. Vigilia, Ayuno, Damas..." class="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="flex gap-2">
+                    <button onclick="cerrarModalServicio()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs">Cancelar</button>
+                    <button onclick="agregarNuevoTipoServicio()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-xl text-xs">Guardar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL GESTIÓN DE USUARIOS (SOLO ADMIN) -->
+        <div id="modal-usuarios" class="hidden fixed inset-0 bg-slate-900 bg-opacity-60 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-users-gear text-indigo-600"></i> Usuarios y PINes
+                    </h3>
+                    <button onclick="cerrarModalUsuarios()" class="text-slate-400 hover:text-slate-600 text-sm">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-12 gap-1.5">
+                    <input type="text" id="nuevo-usuario-pin" maxlength="4" inputmode="numeric" placeholder="PIN" class="col-span-3 text-xs px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-center font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="nuevo-usuario-nombre" placeholder="Nombre" class="col-span-5 text-xs px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select id="nuevo-usuario-rol" class="col-span-4 text-xs px-1.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="Ujier">Ujier</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <button onclick="crearUsuarioAdmin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-xl text-xs transition">
+                    + Guardar Usuario
+                </button>
+                <div id="lista-usuarios-admin" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 border-t border-slate-100 pt-2"></div>
+            </div>
+        </div>
+
+        <!-- NAVEGACIÓN INFERIOR -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-40">
+            <div class="max-w-md mx-auto flex justify-around py-1.5">
+                <button onclick="cambiarTab('asistencia')" id="btn-tab-asistencia" class="flex flex-col items-center flex-1 py-1 text-indigo-600 transition">
+                    <i class="fa-solid fa-calculator text-base"></i>
+                    <span class="text-[10px] font-medium mt-0.5">Conteo</span>
+                </button>
+                <button onclick="cambiarTab('historial')" id="btn-tab-historial" class="flex flex-col items-center flex-1 py-1 text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-clock-rotate-left text-base"></i>
+                    <span class="text-[10px] font-medium mt-0.5">Historial</span>
+                </button>
+                <button onclick="cambiarTab('estadisticas')" id="btn-tab-estadisticas" class="flex flex-col items-center flex-1 py-1 text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-chart-pie text-base"></i>
+                    <span class="text-[10px] font-medium mt-0.5">Reportes</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

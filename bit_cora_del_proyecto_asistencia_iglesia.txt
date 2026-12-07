@@ -1,0 +1,10 @@
+**Proyecto: Control de Asistencia Iglesia (PWA + Google Sheets)**
+
+**Fuentes activas en este cuaderno**
+* **APP.pdf:** Código cliente (`app.js`) con `API_URL` configurada (`/exec`), `redirect: 'follow'`, control de permisos (`Admin` vs `Ujier`), cola offline (`iglesia_cola_sync`), prevención de modal al recargar (`alCambiarFecha(false)`) y formato limpio `DD/MM/AAAA` + hora en `renderHistorial()`.
+* **code.gs.pdf:** Backend en Google Apps Script sobre `Base_Asistencia_Iglesia` (`Usuarios` y `Registros`) con validación de rol `Admin` para eliminar registros y gestionar usuarios.
+* **index.pdf:** Interfaz móvil compacta con 2 columnas, teclado PIN de 4 dígitos, indicador de cola offline en barra superior, Historial editable y modal de gestión de usuarios.
+
+**Estado y próximos pasos**
+* **Completado:** Base de datos en Google Sheets, API pública `/exec`, login por PIN (`2580` Admin), cola offline, permisos por rol y formato limpio en historial.
+* **Pendiente para el siguiente hilo:** Revisar `sw.js` y `manifest.json` con rutas relativas (`./`) y desplegar la aplicación en GitHub Pages.
