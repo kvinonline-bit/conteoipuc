@@ -1,7 +1,7 @@
 // ==========================================
 // CONFIGURACIÓN GLOBAL
 // ==========================================
-const API_URL = "https://script.google.com/macros/s/AKfycbxJr7oN2zDsUf3M7GHT9OEpJSxXuGMotOkZEARNpPJ5RuiIrL4npr_izRSqzBlefLFX/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxt_UgYWxBt8AZM8e_6r94aXJjO4ClIYLGZzioCoQt5YaarDW3pRw11qKP6JJ6IbEpm/exec";
 const SERVICIOS_BASE = ['Dominical', 'Culto de Oración', 'Culto de Jóvenes'];
 
 let pinActual = "";
@@ -250,10 +250,13 @@ async function procesarColaSincronizacion() {
         while (state.colaSync.length > 0) {
             const item = state.colaSync[0];
             let res;
-
             if (item.tipo === 'guardar') {
-                const { pendienteSync, guardadoEn, ...registroLimpio } = item.registro;
-                res = await llamarAPI({ accion: 'guardar', registro: registroLimpio });
+            const { pendienteSync, guardadoEn, ...registroLimpio } = item.registro;
+            res = await llamarAPI({
+                accion: 'guardar',
+                pin: state.usuarioActivo ? state.usuarioActivo.pin : '',
+                registro: registroLimpio
+            });
             } else if (item.tipo === 'eliminar') {
                 res = await llamarAPI({
                     accion: 'eliminar',
@@ -302,7 +305,10 @@ async function sincronizarDesdeNube(manual = false) {
     }
 
     try {
-        const res = await llamarAPI({ accion: 'listar' });
+        const res = await llamarAPI({
+            accion: 'listar',
+            pin: state.usuarioActivo ? state.usuarioActivo.pin : ''
+        });
         if (res.ok && Array.isArray(res.registros) && state.colaSync.length === 0) {
             const marcasGuardado = new Map(
                 state.registros
