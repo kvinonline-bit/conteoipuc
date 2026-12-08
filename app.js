@@ -9,6 +9,9 @@ let verificandoPin = false;
 let procesandoCola = false;
 let toastTimer = null;
 let filtroHistorial = 'TODOS';
+let usuariosCache = null;
+let cargandoUsuarios = false;
+let guardandoUsuario = false;
 
 let state = {
     usuarioActivo: JSON.parse(localStorage.getItem('iglesia_usuario_activo')) || null,
@@ -249,7 +252,7 @@ async function procesarColaSincronizacion() {
             let res;
 
             if (item.tipo === 'guardar') {
-                const { pendienteSync, ...registroLimpio } = item.registro;
+                const { pendienteSync, guardadoEn, ...registroLimpio } = item.registro;
                 res = await llamarAPI({ accion: 'guardar', registro: registroLimpio });
             } else if (item.tipo === 'eliminar') {
                 res = await llamarAPI({
@@ -301,7 +304,15 @@ async function sincronizarDesdeNube(manual = false) {
     try {
         const res = await llamarAPI({ accion: 'listar' });
         if (res.ok && Array.isArray(res.registros) && state.colaSync.length === 0) {
-            state.registros = res.registros;
+            const marcasGuardado = new Map(
+                state.registros
+                    .filter(r => r.guardadoEn)
+                    .map(r => [String(r.id), r.guardadoEn])
+            );
+            state.registros = res.registros.map(r => {
+                const guardadoPrevio = marcasGuardado.get(String(r.id));
+                return guardadoPrevio ? { ...r, guardadoEn: guardadoPrevio } : r;
+            });
             res.registros.forEach(r => {
                 if (r.tipo && !state.tiposServicio.includes(r.tipo)) {
                     state.tiposServicio.push(r.tipo);
@@ -422,6 +433,7 @@ function mostrarApp() {
 function cerrarSesion() {
     localStorage.removeItem('iglesia_usuario_activo');
     state.usuarioActivo = null;
+    usuariosCache = null;
     pinActual = "";
     actualizarPuntosPin();
     location.reload();
@@ -430,54 +442,118 @@ function cerrarSesion() {
 // ==========================================
 // GESTIÓN DE USUARIOS (SOLO ADMIN)
 // ==========================================
+function escaparHTML(texto) {
+    return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function actualizarEstadoUsuariosSync(texto = '') {
+    const estadoEl = document.getElementById('usuarios-sync-estado');
+    if (estadoEl) estadoEl.innerText = texto;
+}
+
+function renderListaUsuarios(usuarios) {
+    const contenedor = document.getElementById('lista-usuarios-admin');
+    if (!contenedor) return;
+
+    if (!Array.isArray(usuarios) || usuarios.length === 0) {
+        contenedor.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No hay usuarios registrados</p>`;
+        return;
+    }
+
+    contenedor.innerHTML = usuarios.map(u => {
+        const activo = u.activo === 'SI';
+        const pinSeguro = escaparHTML(u.pin);
+        const nombreSeguro = escaparHTML(u.nombre);
+        const rolSeguro = escaparHTML(u.rol);
+        const esMismo = String(u.pin) === String(state.usuarioActivo.pin);
+        const siguienteEstado = activo ? 'NO' : 'SI';
+
+        return `
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 rounded-xl px-3 py-2.5">
+            <div>
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">${nombreSeguro} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">${rolSeguro}</span></p>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400">PIN: <span class="font-mono font-bold">${pinSeguro}</span> • ${activo ? 'Activo' : 'Inactivo'}</p>
+            </div>
+            ${esMismo ? `<span class="text-[10px] text-slate-400 font-medium">Tú</span>` : `
+            <button type="button" onclick="alternarEstadoUsuario(this, '${pinSeguro}', '${siguienteEstado}')"
+                class="tap-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed transition ${activo ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'}">
+                ${activo ? 'Desactivar' : 'Activar'}
+            </button>`}
+        </div>`;
+    }).join('');
+}
+
 async function abrirModalUsuarios() {
     if (!esAdmin()) return;
     document.getElementById('modal-usuarios').classList.remove('hidden');
-    await cargarListaUsuarios();
+
+    if (Array.isArray(usuariosCache)) {
+        renderListaUsuarios(usuariosCache);
+        await cargarListaUsuarios({ silencioso: true });
+    } else {
+        await cargarListaUsuarios({ silencioso: false });
+    }
 }
 
 function cerrarModalUsuarios() {
     document.getElementById('modal-usuarios').classList.add('hidden');
+    actualizarEstadoUsuariosSync('');
 }
 
-async function cargarListaUsuarios() {
+async function cargarListaUsuarios({ silencioso = false } = {}) {
+    if (!esAdmin() || cargandoUsuarios) return;
     const contenedor = document.getElementById('lista-usuarios-admin');
-    contenedor.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Cargando usuarios...</p>`;
+    cargandoUsuarios = true;
+
+    if (silencioso) {
+        actualizarEstadoUsuariosSync('Actualizando...');
+    } else if (contenedor) {
+        actualizarEstadoUsuariosSync('');
+        contenedor.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Cargando usuarios...</p>`;
+    }
+
     try {
         const res = await llamarAPI({
             accion: 'listarUsuarios',
             pinAdmin: state.usuarioActivo.pin
         });
         if (!res.ok) {
-            contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">${res.error}</p>`;
+            if (!silencioso && contenedor) {
+                contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">${escaparHTML(res.error || 'Error al cargar')}</p>`;
+            } else {
+                actualizarEstadoUsuariosSync('Sin actualizar');
+            }
             return;
         }
-        contenedor.innerHTML = res.usuarios.map(u => {
-            const activo = u.activo === 'SI';
-            const esMismo = String(u.pin) === String(state.usuarioActivo.pin);
-            return `
-            <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 rounded-xl px-3 py-2.5">
-                <div>
-                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100">${u.nombre} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">${u.rol}</span></p>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400">PIN: <span class="font-mono font-bold">${u.pin}</span> • ${activo ? 'Activo' : 'Inactivo'}</p>
-                </div>
-                ${esMismo ? `<span class="text-[10px] text-slate-400 font-medium">Tú</span>` : `
-                <button type="button" onclick="alternarEstadoUsuario('${u.pin}', '${activo ? 'NO' : 'SI'}')"
-                    class="tap-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition ${activo ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'}">
-                    ${activo ? 'Desactivar' : 'Activar'}
-                </button>`}
-            </div>`;
-        }).join('');
+        usuariosCache = Array.isArray(res.usuarios) ? res.usuarios : [];
+        renderListaUsuarios(usuariosCache);
+        actualizarEstadoUsuariosSync('');
     } catch (err) {
-        contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">Se requiere internet para gestionar usuarios</p>`;
+        if (!silencioso && contenedor) {
+            contenedor.innerHTML = `<p class="text-xs text-rose-500 text-center py-3">Se requiere internet para gestionar usuarios</p>`;
+        } else {
+            actualizarEstadoUsuariosSync('Modo local');
+        }
+    } finally {
+        cargandoUsuarios = false;
     }
 }
 
 async function crearUsuarioAdmin() {
-    if (!esAdmin()) return;
-    const pin = document.getElementById('nuevo-usuario-pin').value.trim();
-    const nombre = document.getElementById('nuevo-usuario-nombre').value.trim();
-    const rol = document.getElementById('nuevo-usuario-rol').value;
+    if (!esAdmin() || guardandoUsuario) return;
+    const pinInput = document.getElementById('nuevo-usuario-pin');
+    const nombreInput = document.getElementById('nuevo-usuario-nombre');
+    const rolSelect = document.getElementById('nuevo-usuario-rol');
+    const btnGuardar = document.getElementById('btn-guardar-usuario');
+
+    const pin = pinInput.value.trim();
+    const nombre = nombreInput.value.trim();
+    const rol = rolSelect.value;
 
     if (!/^\d{4}$/.test(pin)) {
         mostrarToast('El PIN debe ser de 4 números');
@@ -488,7 +564,13 @@ async function crearUsuarioAdmin() {
         return;
     }
 
-    mostrarToast('Guardando usuario...');
+    guardandoUsuario = true;
+    const textoOriginal = btnGuardar ? btnGuardar.innerHTML : '';
+    if (btnGuardar) {
+        btnGuardar.disabled = true;
+        btnGuardar.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Guardando...`;
+    }
+
     try {
         const res = await llamarAPI({
             accion: 'guardarUsuario',
@@ -496,20 +578,47 @@ async function crearUsuarioAdmin() {
             usuario: { pin, nombre, rol }
         });
         if (res.ok) {
-            document.getElementById('nuevo-usuario-pin').value = '';
-            document.getElementById('nuevo-usuario-nombre').value = '';
+            pinInput.value = '';
+            nombreInput.value = '';
+            if (Array.isArray(res.usuarios)) {
+                usuariosCache = res.usuarios;
+            } else if (Array.isArray(usuariosCache)) {
+                const idx = usuariosCache.findIndex(u => String(u.pin) === String(pin));
+                const nuevoUsuario = { pin, nombre, rol, activo: 'SI' };
+                if (idx >= 0) {
+                    usuariosCache[idx] = { ...usuariosCache[idx], ...nuevoUsuario };
+                } else {
+                    usuariosCache.push(nuevoUsuario);
+                }
+            } else {
+                usuariosCache = [{ pin, nombre, rol, activo: 'SI' }];
+            }
+            renderListaUsuarios(usuariosCache);
             mostrarToast(res.mensaje || 'Usuario guardado');
-            await cargarListaUsuarios();
         } else {
             mostrarToast(res.error || 'No se pudo guardar');
         }
     } catch (err) {
         mostrarToast('Sin conexión a internet');
+    } finally {
+        guardandoUsuario = false;
+        if (btnGuardar) {
+            btnGuardar.disabled = false;
+            btnGuardar.innerHTML = textoOriginal || '+ Guardar Usuario';
+        }
     }
 }
 
-async function alternarEstadoUsuario(pinObjetivo, nuevoEstado) {
-    if (!esAdmin()) return;
+async function alternarEstadoUsuario(btn, pinObjetivo, nuevoEstado) {
+    if (!esAdmin() || !/^\d{4}$/.test(String(pinObjetivo))) return;
+    if (nuevoEstado !== 'SI' && nuevoEstado !== 'NO') return;
+
+    const textoOriginal = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+    }
+
     try {
         const res = await llamarAPI({
             accion: 'cambiarEstadoUsuario',
@@ -518,12 +627,28 @@ async function alternarEstadoUsuario(pinObjetivo, nuevoEstado) {
             activo: nuevoEstado
         });
         if (res.ok) {
+            if (Array.isArray(res.usuarios)) {
+                usuariosCache = res.usuarios;
+            } else if (Array.isArray(usuariosCache)) {
+                const target = usuariosCache.find(u => String(u.pin) === String(pinObjetivo));
+                if (target) target.activo = nuevoEstado;
+            }
+            if (Array.isArray(usuariosCache)) {
+                renderListaUsuarios(usuariosCache);
+            }
             mostrarToast('Estado actualizado');
-            await cargarListaUsuarios();
         } else {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = textoOriginal;
+            }
             mostrarToast(res.error || 'Error al actualizar');
         }
     } catch (err) {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = textoOriginal;
+        }
         mostrarToast('Sin conexión a internet');
     }
 }
@@ -774,6 +899,7 @@ async function guardarAsistenciaNumerica() {
     const registradoPor = state.usuarioActivo ? state.usuarioActivo.nombre : '';
 
     let registroGuardar;
+    const ahora = Date.now();
     const index = state.registros.findIndex(r => r.fecha === fecha && r.tipo === tipo);
     if (index >= 0) {
         registroGuardar = {
@@ -783,12 +909,13 @@ async function guardarAsistenciaNumerica() {
             ninos,
             amigos,
             registradoPor,
+            guardadoEn: ahora,
             pendienteSync: true
         };
         state.registros[index] = registroGuardar;
     } else {
         registroGuardar = {
-            id: Date.now().toString(),
+            id: ahora.toString(),
             fecha,
             tipo,
             hombres,
@@ -796,6 +923,7 @@ async function guardarAsistenciaNumerica() {
             ninos,
             amigos,
             registradoPor,
+            guardadoEn: ahora,
             pendienteSync: true
         };
         state.registros.push(registroGuardar);
@@ -921,6 +1049,17 @@ function seleccionarFiltroHistorial(tipo) {
     renderHistorial();
 }
 
+function obtenerTiempoGuardado(r) {
+    if (r.guardadoEn && Number.isFinite(Number(r.guardadoEn))) {
+        return Number(r.guardadoEn);
+    }
+    if (/^\d{13}$/.test(String(r.id || ''))) {
+        return Number(r.id);
+    }
+    const fechaMs = Date.parse(r.fecha);
+    return Number.isFinite(fechaMs) ? fechaMs : 0;
+}
+
 function renderHistorial() {
     renderFiltrosHistorial();
     const container = document.getElementById('lista-historial-container');
@@ -928,7 +1067,10 @@ function renderHistorial() {
         ? state.registros
         : state.registros.filter(r => r.tipo === filtroHistorial);
 
-    const ordenados = [...filtrados].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    const ordenados = filtrados
+        .map((r, idx) => ({ r, idx, ts: obtenerTiempoGuardado(r) }))
+        .sort((a, b) => (b.ts - a.ts) || (b.idx - a.idx))
+        .map(item => item.r);
     document.getElementById('badge-total-servicios').innerText = `${ordenados.length} registros`;
 
     if (ordenados.length === 0) {
@@ -1181,6 +1323,10 @@ function renderGraficoSVG(datos) {
 // EXPORTACIÓN LOCAL
 // ==========================================
 function exportarCSV() {
+    if (!esAdmin()) {
+        mostrarToast('Solo un Administrador puede exportar a Excel');
+        return;
+    }
     if (state.registros.length === 0) {
         mostrarToast('No hay datos para exportar');
         return;

@@ -106,8 +106,17 @@
     <!-- PANTALLA DE INICIO DE SESIÓN POR PIN -->
     <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 z-50 flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl max-w-xs w-full p-6 text-center space-y-5 animate-sheet">
-            <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-lg shadow-indigo-500/30">
+            <!-- ============================================================
+                 LOGO DE INICIO (PREPARADO PARA IMAGEN LOCAL)
+                 Cuando quieras usar tu propia imagen:
+                 1. Guarda tu archivo en esta carpeta (ej: ./logo.png)
+                 2. Borra o comenta la línea del ícono <i class="fa-solid fa-church"></i>
+                 3. Descomenta la etiqueta <img> y ajusta la ruta en src=""
+                 4. (Opcional) Descomenta './logo.png' en ASSETS dentro de sw.js
+                 ============================================================ -->
+            <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-lg shadow-indigo-500/30 overflow-hidden">
                 <i class="fa-solid fa-church"></i>
+                <!-- <img src="./logo.png" alt="Logo Iglesia" class="w-full h-full object-cover"> -->
             </div>
             <div>
                 <h2 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">Asistencia Iglesia</h2>
@@ -144,7 +153,8 @@
         <header class="bg-indigo-700 dark:bg-slate-900/95 dark:backdrop-blur-md text-white shadow-sm dark:border-b dark:border-slate-800 sticky top-0 z-40 transition-colors">
             <div class="max-w-md mx-auto px-3.5 py-2.5 flex justify-between items-center">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="bg-white/15 dark:bg-indigo-500/20 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                    <!-- Logo superior: si usas imagen local, reemplaza el <i> por <img src="./logo.png" alt="Logo" class="w-full h-full object-cover"> -->
+                    <div class="bg-white/15 dark:bg-indigo-500/20 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
                         <i class="fa-solid fa-church text-base text-amber-300"></i>
                     </div>
                     <div class="min-w-0">
@@ -169,42 +179,42 @@
         </header>
 
         <!-- Contenedor Principal -->
-        <main class="flex-1 max-w-md w-full mx-auto px-3 pt-3 pb-24">
+        <main class="flex-1 max-w-md w-full mx-auto px-3 pt-2 pb-20">
             <!-- Toast Flotante -->
             <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-slate-800 text-white text-xs px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/70 flex items-center gap-2 max-w-[90vw] whitespace-nowrap">
                 <i class="fa-solid fa-circle-check text-emerald-400 text-sm shrink-0"></i>
                 <span id="toast-msg" class="truncate font-medium">Mensaje</span>
             </div>
 
-            <!-- ================= PESTAÑA 1: CONTEO ================= -->
-            <section id="tab-asistencia" class="tab-content active space-y-3">
+            <!-- ================= PESTAÑA 1: CONTEO (COMPACTO SIN DESLIZADOR) ================= -->
+            <section id="tab-asistencia" class="tab-content active space-y-2">
                 <!-- Selector de Fecha y Servicio -->
-                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800">
-                    <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800">
+                    <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label for="asistencia-fecha" class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Fecha</label>
-                            <input type="date" id="asistencia-fecha" onchange="alCambiarFecha()" class="w-full text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <label for="asistencia-fecha" class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Fecha</label>
+                            <input type="date" id="asistencia-fecha" onchange="alCambiarFecha()" class="w-full text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                         <div>
-                            <div class="flex justify-between items-center mb-1">
+                            <div class="flex justify-between items-center mb-0.5">
                                 <label for="asistencia-tipo" class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Servicio</label>
                                 <button type="button" onclick="abrirModalServicio(false)" class="tap-btn text-[11px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">+ Nuevo</button>
                             </div>
-                            <select id="asistencia-tipo" onchange="cargarRegistroExistente()" class="w-full text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                            <select id="asistencia-tipo" onchange="cargarRegistroExistente()" class="w-full text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                         </div>
                     </div>
                 </div>
 
                 <!-- Hero Card: Totalizador con Barra de Proporción -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-4 py-3 rounded-2xl shadow-sm space-y-2">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-sm space-y-1.5">
                     <div class="flex justify-between items-center">
                         <div>
                             <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">Total Asistentes</span>
-                            <span class="text-[11px] text-slate-500 dark:text-slate-400" id="resumen-proporcion-label">Toca +1 para iniciar el conteo</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight" id="resumen-proporcion-label">Toca +1 para iniciar el conteo</span>
                         </div>
-                        <div id="asistencia-total-badge" class="text-3xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums tracking-tight">0</div>
+                        <div id="asistencia-total-badge" class="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums tracking-tight">0</div>
                     </div>
-                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
+                    <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
                         <div id="bar-ninos" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
                         <div id="bar-amigos" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
                         <div id="bar-hombres" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
@@ -213,9 +223,9 @@
                 </div>
 
                 <!-- CUADRÍCULA TÁCTIL DE 2 COLUMNAS (ZONA DEL PULGAR) -->
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-2 gap-2">
                     <!-- Niños -->
-                    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-amber-500 flex flex-col justify-between">
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-amber-500 flex flex-col justify-between">
                         <div class="flex justify-between items-center">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs">
@@ -223,20 +233,20 @@
                                 </span>
                                 <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Niños</span>
                             </div>
-                            <input type="number" id="input-ninos" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-amber-600 dark:text-amber-400 bg-transparent text-3xl tabular-nums focus:outline-none">
+                            <input type="number" id="input-ninos" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-12 text-right font-black text-amber-600 dark:text-amber-400 bg-transparent text-2xl tabular-nums focus:outline-none">
                         </div>
-                        <div class="flex items-center gap-1.5 mt-3">
-                            <button type="button" onclick="cambiarCantidad('ninos', -1)" aria-label="Restar 1 niño" class="tap-btn w-11 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <button type="button" onclick="cambiarCantidad('ninos', -1)" aria-label="Restar 1 niño" class="tap-btn w-10 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
                                 <i class="fa-solid fa-minus text-xs"></i>
                             </button>
-                            <button type="button" onclick="cambiarCantidad('ninos', 1)" class="tap-btn flex-1 h-14 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-amber-500/25 active:scale-95 gap-1">
+                            <button type="button" onclick="cambiarCantidad('ninos', 1)" class="tap-btn flex-1 h-11 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-amber-500/25 active:scale-95 gap-1">
                                 <i class="fa-solid fa-plus text-xs"></i> 1
                             </button>
                         </div>
                     </div>
 
                     <!-- Hombres -->
-                    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-blue-500 flex flex-col justify-between">
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-blue-500 flex flex-col justify-between">
                         <div class="flex justify-between items-center">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xs">
@@ -244,20 +254,20 @@
                                 </span>
                                 <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Hombres</span>
                             </div>
-                            <input type="number" id="input-hombres" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-blue-600 dark:text-blue-400 bg-transparent text-3xl tabular-nums focus:outline-none">
+                            <input type="number" id="input-hombres" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-12 text-right font-black text-blue-600 dark:text-blue-400 bg-transparent text-2xl tabular-nums focus:outline-none">
                         </div>
-                        <div class="flex items-center gap-1.5 mt-3">
-                            <button type="button" onclick="cambiarCantidad('hombres', -1)" aria-label="Restar 1 hombre" class="tap-btn w-11 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <button type="button" onclick="cambiarCantidad('hombres', -1)" aria-label="Restar 1 hombre" class="tap-btn w-10 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
                                 <i class="fa-solid fa-minus text-xs"></i>
                             </button>
-                            <button type="button" onclick="cambiarCantidad('hombres', 1)" class="tap-btn flex-1 h-14 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-blue-600/25 active:scale-95 gap-1">
+                            <button type="button" onclick="cambiarCantidad('hombres', 1)" class="tap-btn flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-blue-600/25 active:scale-95 gap-1">
                                 <i class="fa-solid fa-plus text-xs"></i> 1
                             </button>
                         </div>
                     </div>
 
                     <!-- Amigos -->
-                    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-emerald-500 flex flex-col justify-between">
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-emerald-500 flex flex-col justify-between">
                         <div class="flex justify-between items-center">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs">
@@ -265,20 +275,20 @@
                                 </span>
                                 <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Amigos</span>
                             </div>
-                            <input type="number" id="input-amigos" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-emerald-600 dark:text-emerald-400 bg-transparent text-3xl tabular-nums focus:outline-none">
+                            <input type="number" id="input-amigos" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-12 text-right font-black text-emerald-600 dark:text-emerald-400 bg-transparent text-2xl tabular-nums focus:outline-none">
                         </div>
-                        <div class="flex items-center gap-1.5 mt-3">
-                            <button type="button" onclick="cambiarCantidad('amigos', -1)" aria-label="Restar 1 amigo" class="tap-btn w-11 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <button type="button" onclick="cambiarCantidad('amigos', -1)" aria-label="Restar 1 amigo" class="tap-btn w-10 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
                                 <i class="fa-solid fa-minus text-xs"></i>
                             </button>
-                            <button type="button" onclick="cambiarCantidad('amigos', 1)" class="tap-btn flex-1 h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-emerald-600/25 active:scale-95 gap-1">
+                            <button type="button" onclick="cambiarCantidad('amigos', 1)" class="tap-btn flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-emerald-600/25 active:scale-95 gap-1">
                                 <i class="fa-solid fa-plus text-xs"></i> 1
                             </button>
                         </div>
                     </div>
 
                     <!-- Mujeres -->
-                    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-pink-500 flex flex-col justify-between">
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 border-t-4 border-t-pink-500 flex flex-col justify-between">
                         <div class="flex justify-between items-center">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-6 h-6 rounded-lg bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 flex items-center justify-center text-xs">
@@ -286,13 +296,13 @@
                                 </span>
                                 <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Mujeres</span>
                             </div>
-                            <input type="number" id="input-mujeres" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-14 text-right font-black text-pink-600 dark:text-pink-400 bg-transparent text-3xl tabular-nums focus:outline-none">
+                            <input type="number" id="input-mujeres" min="0" value="0" inputmode="numeric" oninput="actualizarTotalRapido()" class="w-12 text-right font-black text-pink-600 dark:text-pink-400 bg-transparent text-2xl tabular-nums focus:outline-none">
                         </div>
-                        <div class="flex items-center gap-1.5 mt-3">
-                            <button type="button" onclick="cambiarCantidad('mujeres', -1)" aria-label="Restar 1 mujer" class="tap-btn w-11 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <button type="button" onclick="cambiarCantidad('mujeres', -1)" aria-label="Restar 1 mujer" class="tap-btn w-10 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition text-base active:scale-95">
                                 <i class="fa-solid fa-minus text-xs"></i>
                             </button>
-                            <button type="button" onclick="cambiarCantidad('mujeres', 1)" class="tap-btn flex-1 h-14 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-pink-600/25 active:scale-95 gap-1">
+                            <button type="button" onclick="cambiarCantidad('mujeres', 1)" class="tap-btn flex-1 h-11 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-extrabold flex items-center justify-center transition text-sm shadow-sm shadow-pink-600/25 active:scale-95 gap-1">
                                 <i class="fa-solid fa-plus text-xs"></i> 1
                             </button>
                         </div>
@@ -300,15 +310,15 @@
                 </div>
 
                 <!-- Botones de Acción -->
-                <div class="space-y-2 pt-0.5">
-                    <button type="button" onclick="guardarAsistenciaNumerica()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 text-sm">
+                <div class="space-y-1.5">
+                    <button type="button" onclick="guardarAsistenciaNumerica()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-2xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 text-sm">
                         <i class="fa-solid fa-floppy-disk"></i> Guardar en el Historial
                     </button>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="reiniciarContadores()" class="tap-btn w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs">
+                        <button type="button" onclick="reiniciarContadores()" class="tap-btn w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold py-2 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs">
                             <i class="fa-solid fa-rotate-left text-slate-400"></i> Reiniciar
                         </button>
-                        <button type="button" onclick="copiarResumenWhatsApp()" class="tap-btn w-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl shadow-sm border border-transparent dark:border-slate-700 transition flex items-center justify-center gap-1.5 text-xs">
+                        <button type="button" onclick="copiarResumenWhatsApp()" class="tap-btn w-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-semibold py-2 rounded-xl shadow-sm border border-transparent dark:border-slate-700 transition flex items-center justify-center gap-1.5 text-xs">
                             <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i> Copiar resumen
                         </button>
                     </div>
@@ -400,12 +410,12 @@
                         <span class="text-[10px] bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold">Admin</span>
                     </button>
 
-                    <button type="button" onclick="cerrarModalAjustes(); exportarCSV();" class="tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
+                    <button type="button" onclick="cerrarModalAjustes(); exportarCSV();" class="solo-admin hidden tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
                         <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
                             <i class="fa-solid fa-file-excel text-emerald-600 dark:text-emerald-400 w-4 text-center"></i>
                             Exportar a Excel (CSV)
                         </span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        <span class="text-[10px] bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold">Admin</span>
                     </button>
                 </div>
 
@@ -453,9 +463,12 @@
         <div id="modal-usuarios" onclick="if(event.target === this) cerrarModalUsuarios()" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl animate-sheet">
                 <div class="flex justify-between items-center">
-                    <h3 class="font-bold text-slate-800 dark:text-white text-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400"></i> Usuarios y PINes
-                    </h3>
+                    <div class="flex items-center gap-2">
+                        <h3 class="font-bold text-slate-800 dark:text-white text-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400"></i> Usuarios y PINes
+                        </h3>
+                        <span id="usuarios-sync-estado" class="text-[10px] font-medium text-slate-400 dark:text-slate-500"></span>
+                    </div>
                     <button type="button" onclick="cerrarModalUsuarios()" aria-label="Cerrar usuarios" class="tap-btn w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center text-sm">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -468,7 +481,7 @@
                         <option value="Admin">Admin</option>
                     </select>
                 </div>
-                <button type="button" onclick="crearUsuarioAdmin()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+                <button type="button" id="btn-guardar-usuario" onclick="crearUsuarioAdmin()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl text-xs transition">
                     + Guardar Usuario
                 </button>
                 <div id="lista-usuarios-admin" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 border-t border-slate-100 dark:border-slate-800 pt-2"></div>

@@ -7,4 +7,19 @@
 
 **Estado y próximos pasos**
 * **Completado:** Base de datos en Google Sheets, API pública `/exec`, login por PIN (`2580` Admin), cola offline, permisos por rol y formato limpio en historial.
-* **Pendiente para el siguiente hilo:** Revisar `sw.js` y `manifest.json` con rutas relativas (`./`) y desplegar la aplicación en GitHub Pages.
+* **Ajuste de interfaz (07/12/2026):**
+  * Se simplificó el menú de ajustes (`#modal-ajustes` en `index.html`, botón `...` arriba a la derecha) eliminando opciones redundantes o innecesarias: **Sincronizar con Google Sheets** (ya está en la barra superior), **Descargar Respaldo (JSON)**, **Restaurar Respaldo (JSON)** (junto con `#import-file`) y **Modo Auditorio (Oscuro / Claro)** (ya está en la barra superior).
+  * El menú `...` conservó: **Gestionar Usuarios y PINes** (solo `Admin`), **Exportar a Excel (CSV)** y **Cerrar Sesión**.
+  * En `app.js` se limpiaron referencias a `#label-tema-actual` y se eliminaron `exportarBackupJSON()` e `importarBackupJSON()`, dejando `exportarCSV()` activa.
+  * En `sw.js` se actualizó `CACHE_NAME` a `'asistencia-iglesia-v5'` para invalidar caché previa de la PWA.
+* **Optimización gestión de usuarios (07/12/2026):**
+  * En `app.js` se agregó caché en memoria de sesión (`usuariosCache`, sin persistir PINes en `localStorage` y limpiándola al cerrar sesión) para mostrar la lista de usuarios al instante al abrir `#modal-usuarios` mientras se refresca silenciosamente (`Actualizando...` en `#usuarios-sync-estado` de `index.html`).
+  * Se eliminó la segunda llamada automática a `listarUsuarios` tras `guardarUsuario` y `cambiarEstadoUsuario`: ahora `crearUsuarioAdmin()` y `alternarEstadoUsuario()` actualizan `usuariosCache` y re-renderizan de inmediato al recibir `res.ok`.
+  * Se añadió bloqueo temporal y spinner en `#btn-guardar-usuario` y en el botón de activar/desactivar (`Activar`/`Desactivar`), además de saneamiento HTML (`escaparHTML`) y validación de PIN/estado antes de enviar.
+* **Ajustes de interfaz, permisos y orden (07/12/2026 - parte 2):**
+  * En `index.html` se dejó comentada y lista la estructura `<img>` en `#login-screen` y en el `<header>` (y en `ASSETS` de `sw.js`) para reemplazar el ícono por una imagen local (`./logo.png`) cuando se agregue.
+  * Se compactó el espaciado vertical de `#tab-asistencia` en `index.html` (tarjetas `p-2.5`, botones `h-11`, entradas `text-2xl`) para que el conteo completo quepa en pantalla móvil sin deslizar.
+  * **Exportar a Excel (CSV)** pasó a ser exclusivo de `Admin`: se ocultó con `solo-admin` + etiqueta `Admin` en `#modal-ajustes` (`index.html`) y se agregó validación `esAdmin()` dentro de `exportarCSV()` en `app.js`.
+  * En `app.js` se agregó `guardadoEn` + `obtenerTiempoGuardado()` para que `renderHistorial()` muestre siempre de primero el último registro guardado o editado (y se preserva `guardadoEn` tras `sincronizarDesdeNube()`, limpiándolo antes de enviar a `code.gs`).
+  * En `sw.js` se actualizó `CACHE_NAME` a `'asistencia-iglesia-v6'`.
+* **Pendiente para el siguiente hilo:** Verificar visualmente el menú `...`, el conteo sin deslizador en móvil, la gestión de usuarios y el orden del historial (roles `Admin` y `Ujier`), revisar `sw.js` y `manifest.json` con rutas relativas (`./`) y desplegar la aplicación en GitHub Pages.

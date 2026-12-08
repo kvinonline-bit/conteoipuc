@@ -1,9 +1,10 @@
-const CACHE_NAME = 'asistencia-iglesia-v4';
+const CACHE_NAME = 'asistencia-iglesia-v6';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './manifest.json'
+  // Si agregas un logo local (ej. './logo.png'), agrégalo aquí con coma arriba para soporte offline
 ];
 
 self.addEventListener('install', event => {
