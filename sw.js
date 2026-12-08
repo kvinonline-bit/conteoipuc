@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asistencia-iglesia-v6';
+const CACHE_NAME = 'asistencia-iglesia-v1';
 const ASSETS = [
   './',
   './index.html',
