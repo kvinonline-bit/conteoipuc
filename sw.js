@@ -4,7 +4,7 @@ const ASSETS = [
   './index.html',
   './app.js',
   './manifest.json'
-  // Si agregas un logo local (ej. './logo.png'), agrégalo aquí con coma arriba para soporte offline
+  './logo.png'
 ];
 
 self.addEventListener('install', event => {
