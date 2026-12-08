@@ -82,16 +82,12 @@ window.onload = function () {
 function aplicarEstadoTema() {
     const esOscuro = document.documentElement.classList.contains('dark');
     const icon = document.getElementById('icon-tema');
-    const label = document.getElementById('label-tema-actual');
     const metaTheme = document.getElementById('meta-theme-color');
 
     if (icon) {
         icon.className = esOscuro
             ? 'fa-solid fa-sun text-amber-300'
             : 'fa-solid fa-moon text-indigo-100';
-    }
-    if (label) {
-        label.innerText = esOscuro ? 'Oscuro' : 'Claro';
     }
     if (metaTheme) {
         metaTheme.setAttribute('content', esOscuro ? '#0f172a' : '#4338ca');
@@ -130,7 +126,6 @@ function abrirModalAjustes() {
         document.getElementById('ajustes-usuario-nombre').innerText = state.usuarioActivo.nombre;
         document.getElementById('ajustes-usuario-rol').innerText = `Rol: ${state.usuarioActivo.rol}`;
     }
-    aplicarEstadoTema();
     document.getElementById('modal-ajustes').classList.remove('hidden');
 }
 
@@ -1183,7 +1178,7 @@ function renderGraficoSVG(datos) {
 }
 
 // ==========================================
-// EXPORTACIÓN Y RESPALDO LOCAL
+// EXPORTACIÓN LOCAL
 // ==========================================
 function exportarCSV() {
     if (state.registros.length === 0) {
@@ -1202,43 +1197,4 @@ function exportarCSV() {
     link.click();
     link.remove();
     mostrarToast('Archivo CSV exportado');
-}
-
-function exportarBackupJSON() {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
-    const dlAnchorElem = document.createElement('a');
-    dlAnchorElem.setAttribute("href", dataStr);
-    dlAnchorElem.setAttribute("download", `backup_asistencia_iglesia_${new Date().toISOString().split('T')[0]}.json`);
-    document.body.appendChild(dlAnchorElem);
-    dlAnchorElem.click();
-    dlAnchorElem.remove();
-    mostrarToast('Respaldo exportado');
-}
-
-function importarBackupJSON(event) {
-    if (!esAdmin()) return;
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        try {
-            const parsed = JSON.parse(e.target.result);
-            if (parsed.registros && parsed.tiposServicio) {
-                state.registros = parsed.registros;
-                state.tiposServicio = parsed.tiposServicio;
-                guardarEnLocalStorage();
-                localStorage.setItem('iglesia_tipos_servicio', JSON.stringify(state.tiposServicio));
-                actualizarSelectServicios();
-                renderHistorial();
-                actualizarEstadisticas();
-                cargarRegistroExistente();
-                mostrarToast('¡Datos restaurados con éxito!');
-            } else {
-                mostrarToast('El archivo no tiene el formato correcto');
-            }
-        } catch (err) {
-            mostrarToast('Error al leer el archivo JSON');
-        }
-    };
-    reader.readAsText(file);
 }

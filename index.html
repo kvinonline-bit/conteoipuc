@@ -168,9 +168,6 @@
             </div>
         </header>
 
-        <!-- Input oculto para restaurar JSON desde el menú de ajustes -->
-        <input type="file" id="import-file" accept=".json" onchange="importarBackupJSON(event)" class="hidden">
-
         <!-- Contenedor Principal -->
         <main class="flex-1 max-w-md w-full mx-auto px-3 pt-3 pb-24">
             <!-- Toast Flotante -->
@@ -395,14 +392,6 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <button type="button" onclick="cerrarModalAjustes(); sincronizarDesdeNube(true);" class="tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
-                        <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            <i class="fa-solid fa-rotate text-indigo-600 dark:text-indigo-400 w-4 text-center"></i>
-                            Sincronizar con Google Sheets
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
-                    </button>
-
                     <button type="button" onclick="cerrarModalAjustes(); abrirModalUsuarios();" class="solo-admin hidden tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
                         <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
                             <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400 w-4 text-center"></i>
@@ -417,30 +406,6 @@
                             Exportar a Excel (CSV)
                         </span>
                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
-                    </button>
-
-                    <button type="button" onclick="cerrarModalAjustes(); exportarBackupJSON();" class="tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
-                        <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            <i class="fa-solid fa-download text-blue-600 dark:text-blue-400 w-4 text-center"></i>
-                            Descargar Respaldo (JSON)
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
-                    </button>
-
-                    <label class="solo-admin hidden tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition cursor-pointer" onclick="cerrarModalAjustes()" for="import-file">
-                        <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            <i class="fa-solid fa-upload text-amber-600 dark:text-amber-400 w-4 text-center"></i>
-                            Restaurar Respaldo (JSON)
-                        </span>
-                        <span class="text-[10px] bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold">Admin</span>
-                    </label>
-
-                    <button type="button" onclick="alternarTema()" class="tap-btn w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
-                        <span class="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            <i class="fa-solid fa-circle-half-stroke text-violet-600 dark:text-violet-400 w-4 text-center"></i>
-                            Modo Auditorio (Oscuro / Claro)
-                        </span>
-                        <span id="label-tema-actual" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Claro</span>
                     </button>
                 </div>
 
